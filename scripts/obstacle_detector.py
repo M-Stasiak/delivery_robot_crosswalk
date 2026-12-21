@@ -12,7 +12,7 @@ class ObstacleDetector:
         self.half_width = 0.55
 
     def update(self, msg):
-        distance = float('inf')
+        points = []
 
         for i, r in enumerate(msg.ranges):
             if not math.isfinite(r): continue
@@ -22,21 +22,27 @@ class ObstacleDetector:
             x = r * math.cos(angle)
             y = r * math.sin(angle)
 
-            if x > 0 and abs(y) <= self.half_width: distance = min(distance, x)
+            points.append((x, y))
 
-        self.latest = (distance, time.monotonic())
+        valid_scan = bool(points) or any(r == float('inf') for r in msg.ranges)
+        self.latest = (points if valid_scan else None, time.monotonic())
 
-    def get_distance(self):
-        distance, update_time = self.latest
+    def get_distance(self, direction=0.0):
+        points, update_time = self.latest
 
-        if update_time is None or time.monotonic() - update_time > 1.0: return None
+        if points is None or update_time is None or time.monotonic() - update_time > 1.0: return None
+
+        distance = float('inf')
+
+        for x, y in points:
+            forward = x * math.cos(direction) + y * math.sin(direction)
+            lateral = -x * math.sin(direction) + y * math.cos(direction)
+            if forward > 0 and abs(lateral) <= self.half_width: distance = min(distance, forward)
 
         return distance
 
-    def get_speed_limit(self):
-        distance = self.get_distance()
+    def get_speed_limit(self, direction=0.0):
+        distance = self.get_distance(direction)
 
         if distance is None: return 0.0
-        if distance <= self.stop_distance: return 0.0
-        if distance >= self.slow_distance: return 1.0
-        return (distance - self.stop_distance) / (self.slow_distance - self.stop_distance)
+        return max(0.0, (distance - self.stop_distance) / (self.slow_distance - self.stop_distance))

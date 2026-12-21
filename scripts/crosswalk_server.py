@@ -107,10 +107,11 @@ class CrosswalkServer(Node):
             if self.goal_x is None or self.goal_y is None:
                 self.robot_motion.stop()
                 self.get_logger().info('Waiting for goal...', throttle_duration_sec=1.0)
+                time.sleep(0.1)
                 continue
 
 
-            finished = controller.update(self.goal_x, self.goal_y)
+            finished = controller.update(self.goal_x, self.goal_y, elapsed)
             data = controller.get_feedback()
 
             feedback.state = data["state"]
