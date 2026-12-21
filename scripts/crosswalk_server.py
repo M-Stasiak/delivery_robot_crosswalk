@@ -18,6 +18,7 @@ from traffic_light_detector import TrafficLightDetector
 from crosswalk_controller import CrosswalkController
 from robot_motion import RobotMotion
 from obstacle_detector import ObstacleDetector
+from vehicle_detector import VehicleDetector
 
 
 class CrosswalkServer(Node):
@@ -28,6 +29,7 @@ class CrosswalkServer(Node):
         self.traffic_light = TrafficLightDetector()
         self.robot_motion = RobotMotion(self)
         self.obstacle_detector = ObstacleDetector()
+        self.vehicle_detector = VehicleDetector(self.robot_motion.tf_buffer)
 
         self.goal_x = None
         self.goal_y = None
@@ -49,7 +51,7 @@ class CrosswalkServer(Node):
         self.scan_subscription = self.create_subscription(
             LaserScan,
             '/scan',
-            self.obstacle_detector.update,
+            self.scan_callback,
             qos_profile_sensor_data
         )
 
@@ -70,6 +72,10 @@ class CrosswalkServer(Node):
     def camera_callback(self, msg):
         self.traffic_light.update(msg)
 
+    def scan_callback(self, msg):
+        self.obstacle_detector.update(msg)
+        self.vehicle_detector.update(msg)
+
     def crosswalk_goal_callback(self, msg):
         self.goal_x = msg.pose.position.x
         self.goal_y = msg.pose.position.y
@@ -80,7 +86,7 @@ class CrosswalkServer(Node):
 
         feedback = Crosswalk.Feedback()
         result = Crosswalk.Result()
-        controller = CrosswalkController(self.robot_motion, self.traffic_light, self.obstacle_detector)
+        controller = CrosswalkController(self.robot_motion, self.traffic_light, self.obstacle_detector, self.vehicle_detector)
 
         result.success = False
 
@@ -118,6 +124,8 @@ class CrosswalkServer(Node):
             feedback.light = data["light"]
             feedback.duration_sec = float(data["duration_sec"])
             feedback.distance_to_goal = float(data["distance_to_goal"])
+            feedback.vehicle_conflict = data["vehicle_conflict"]
+            feedback.vehicle_data_valid = data["vehicle_data_valid"]
             goal_handle.publish_feedback(feedback)
 
             if finished:

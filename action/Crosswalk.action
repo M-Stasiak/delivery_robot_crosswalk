@@ -6,3 +6,5 @@ string state
 string light
 float32 duration_sec
 float32 distance_to_goal
+bool vehicle_conflict
+bool vehicle_data_valid

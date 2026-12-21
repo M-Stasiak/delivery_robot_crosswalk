@@ -28,6 +28,7 @@ install(
     scripts/robot_motion.py
     scripts/crosswalk_controller.py
     scripts/obstacle_detector.py
+    scripts/vehicle_detector.py
     DESTINATION lib/${PROJECT_NAME}
 )
 
