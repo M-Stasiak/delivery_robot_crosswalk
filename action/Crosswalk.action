@@ -2,5 +2,7 @@ float32 timeout_sec
 ---
 bool success
 ---
+string state
 string light
 float32 duration_sec
+float32 distance_to_goal

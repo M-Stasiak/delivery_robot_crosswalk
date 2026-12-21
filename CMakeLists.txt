@@ -25,6 +25,8 @@ install(PROGRAMS
 install(
     FILES
     scripts/traffic_light_detector.py
+    scripts/robot_motion.py
+    scripts/crosswalk_controller.py
     DESTINATION lib/${PROJECT_NAME}
 )
 
