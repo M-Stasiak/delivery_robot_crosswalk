@@ -10,13 +10,14 @@ from rclpy.qos import qos_profile_sensor_data, QoSProfile, ReliabilityPolicy, Du
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import Image, LaserScan
 from geometry_msgs.msg import PoseStamped
 
 from delivery_robot_crosswalk.action import Crosswalk
 from traffic_light_detector import TrafficLightDetector
 from crosswalk_controller import CrosswalkController
 from robot_motion import RobotMotion
+from obstacle_detector import ObstacleDetector
 
 
 class CrosswalkServer(Node):
@@ -26,6 +27,7 @@ class CrosswalkServer(Node):
 
         self.traffic_light = TrafficLightDetector()
         self.robot_motion = RobotMotion(self)
+        self.obstacle_detector = ObstacleDetector()
 
         self.goal_x = None
         self.goal_y = None
@@ -42,6 +44,13 @@ class CrosswalkServer(Node):
             '/crosswalk/goal',
             self.crosswalk_goal_callback,
             QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        )
+
+        self.scan_subscription = self.create_subscription(
+            LaserScan,
+            '/scan',
+            self.obstacle_detector.update,
+            qos_profile_sensor_data
         )
 
         self.action_server = ActionServer(
@@ -71,7 +80,7 @@ class CrosswalkServer(Node):
 
         feedback = Crosswalk.Feedback()
         result = Crosswalk.Result()
-        controller = CrosswalkController(self.robot_motion, self.traffic_light)
+        controller = CrosswalkController(self.robot_motion, self.traffic_light, self.obstacle_detector)
 
         result.success = False
 

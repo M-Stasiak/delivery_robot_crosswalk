@@ -10,9 +10,10 @@ class State(Enum):
 
 
 class CrosswalkController:
-    def __init__(self, robot_motion, traffic_light):
+    def __init__(self, robot_motion, traffic_light, obstacle_detector):
         self.robot_motion = robot_motion
         self.traffic_light = traffic_light
+        self.obstacle_detector = obstacle_detector
 
         self.state = State.WAIT_GREEN
         self.light = "UNKNOWN"
@@ -36,17 +37,19 @@ class CrosswalkController:
             self.robot_motion.stop()
             return True
 
+        speed_limit = self.obstacle_detector.get_speed_limit()
+
         match self.state:
 
             case State.WAIT_GREEN:
-                if self.light == "GREEN" and self.duration > 2.0:
+                if self.light == "GREEN" and self.duration > 2.0 and speed_limit > 0.0:
                     self.state = State.DRIVE
-                    self.robot_motion.drive(goal_x, goal_y)
+                    self.robot_motion.drive(goal_x, goal_y, speed_limit)
                 else:
                     self.robot_motion.stop()
 
             case State.DRIVE:
-                self.robot_motion.drive(goal_x, goal_y)
+                self.robot_motion.drive(goal_x, goal_y, speed_limit)
 
             case State.STOP:
                 self.robot_motion.stop()

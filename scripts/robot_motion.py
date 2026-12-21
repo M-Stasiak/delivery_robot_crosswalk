@@ -24,11 +24,11 @@ class RobotMotion:
 
         return position.x, position.y, yaw
 
-    def drive(self, goal_x, goal_y):
+    def drive(self, goal_x, goal_y, speed_limit=1.6):
 
         position = self.get_position()
 
-        if position is None:
+        if position is None or speed_limit <= 0.0:
             self.stop()
             return
 
@@ -41,7 +41,7 @@ class RobotMotion:
 
         cmd = Twist()
         cmd.angular.z = max(-1.0, min(1.0, error))
-        cmd.linear.x = min(1.6, 0.5 * distance) if abs(error) < 0.3 else 0.0
+        cmd.linear.x = min(1.0, 0.5 * distance, speed_limit) if abs(error) < 0.3 else 0.0
 
         self.cmd_vel.publish(cmd)
 
